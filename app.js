@@ -14,15 +14,9 @@
     { id: 'ali', title: 'Ali Baba Treasure Vault', category: 'TREASURE PUZZLE', icon: '🗝', art: 'art-ali', description: 'Read the clue, choose the matching treasure door and unlock a new little puzzle.', tag: 'PUZZLE', duration: '1–2 MIN' }
   ];
 
-  const state = { completed: 0, bestReaction: null, memoryBest: null, view: 'home' };
+  const state = { completed: 0, bestReaction: null, view: 'home' };
   let toastTimer = null;
   let gameTimer = null;
-
-  function escapeHtml(value) {
-    return String(value).replace(/[&<>"']/g, function (char) {
-      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char];
-    });
-  }
 
   function showToast(message) {
     toastBox.textContent = message;
@@ -39,9 +33,7 @@
 
   function updateStats() {
     const done = $('#completedCount');
-    const reaction = $('#bestReaction');
     if (done) done.textContent = String(state.completed);
-    if (reaction) reaction.textContent = state.bestReaction === null ? '—' : state.bestReaction + ' ms';
   }
 
   function gameCard(game, featured) {
@@ -243,7 +235,7 @@
           $('.game-result').textContent = 'Correct! The treasure clue is solved.';
           solved += 1;
           finishGame('Ali Baba clue solved.');
-          setTimeout(function () {
+          gameTimer = setTimeout(function () {
             round += 1;
             drawRound();
           }, 800);
