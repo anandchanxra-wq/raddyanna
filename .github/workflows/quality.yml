@@ -1,0 +1,64 @@
+name: Raddy Anna quality checks
+
+on:
+  push:
+    branches:
+      - main
+      - feat/free-play-arcade
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  static-checks:
+    name: Static and product-scope checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check JavaScript syntax
+        run: node --check app.js
+
+      - name: Check required app wiring and free-play scope
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const app = fs.readFileSync('app.js', 'utf8');
+          const html = fs.readFileSync('index.html', 'utf8');
+          const css = fs.readFileSync('styles.css', 'utf8');
+          const requiredGames = [
+            'function startReels',
+            'function startDragonMemory',
+            'function startSkyDash',
+            'function startAliPuzzle'
+          ];
+          for (const marker of requiredGames) {
+            if (!app.includes(marker)) {
+              console.error('Missing game module:', marker);
+              process.exitCode = 1;
+            }
+          }
+          if (app.includes('localStorage') || app.includes('ra_coins') || app.includes('ra_user')) {
+            console.error('Legacy browser-local profile or coin storage remains.');
+            process.exitCode = 1;
+          }
+          if (!html.includes('href="styles.css"') || !html.includes('src="app.js"')) {
+            console.error('Main HTML is missing its stylesheet or application script.');
+            process.exitCode = 1;
+          }
+          if (!css.includes('@media(max-width:720px)')) {
+            console.error('Mobile responsive breakpoint is missing.');
+            process.exitCode = 1;
+          }
+          if (process.exitCode) process.exit(process.exitCode);
+          console.log('Raddy Anna static smoke checks passed.');
+          NODE
