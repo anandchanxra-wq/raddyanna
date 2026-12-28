@@ -182,28 +182,27 @@
     const readout = $('#skyReadout');
     $('#skyTarget').style.left = target + '%';
     $('#skyStart').addEventListener('click', function () {
-      if (active) return;
-      active = true;
-      target = 55 + Math.floor(Math.random() * 28);
-      $('#skyTarget').style.left = target + '%';
-      plane.style.transition = 'none';
-      plane.style.left = '4%';
-      readout.textContent = 'FLIGHT IN PROGRESS…';
-      $('#skyStart').textContent = 'Hit beacon';
-      startTime = performance.now();
-      requestAnimationFrame(function () {
-        plane.style.transition = 'left 3.2s linear';
-        plane.style.left = '94%';
-      });
-      gameTimer = setTimeout(function () {
-        if (!active) return;
-        active = false;
-        readout.textContent = 'Beacon passed. Try another flight!';
-        $('#skyStart').textContent = 'Try again';
-      }, 3250);
-    });
-    $('#skyStart').addEventListener('click', function () {
-      if (!active) return;
+      if (!active) {
+        active = true;
+        target = 55 + Math.floor(Math.random() * 28);
+        $('#skyTarget').style.left = target + '%';
+        plane.style.transition = 'none';
+        plane.style.left = '4%';
+        readout.textContent = 'FLIGHT IN PROGRESS…';
+        $('#skyStart').textContent = 'Hit beacon';
+        startTime = performance.now();
+        requestAnimationFrame(function () {
+          plane.style.transition = 'left 3.2s linear';
+          plane.style.left = '94%';
+        });
+        gameTimer = setTimeout(function () {
+          if (!active) return;
+          active = false;
+          readout.textContent = 'Beacon passed. Try another flight!';
+          $('#skyStart').textContent = 'Try again';
+        }, 3250);
+        return;
+      }
       const rect = $('#skyTrack').getBoundingClientRect();
       const planeRect = plane.getBoundingClientRect();
       const targetRect = $('#skyTarget').getBoundingClientRect();
