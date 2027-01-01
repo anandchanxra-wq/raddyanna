@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Raddy Anna Admin</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, sans-serif; background: #0d1117; color: #e6edf3; }
+  .hidden { display: none !important; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 16px; }
+  h1, h2, h3 { margin: 0 0 12px; font-size: 18px; }
+  .card { background: #161b22; border: 1px solid #30363d; border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+  label { display: block; font-size: 12px; color: #8b949e; margin: 8px 0 4px; }
+  input, select, textarea { width: 100%; padding: 9px; border-radius: 8px; border: 1px solid #30363d; background: #0d1117; color: #e6edf3; font-size: 14px; }
+  button { padding: 9px 14px; border-radius: 8px; border: 1px solid #30363d; background: #21262d; color: #e6edf3; font-size: 14px; cursor: pointer; }
+  button:hover { background: #30363d; }
+  button.primary { background: #238636; border-color: #2ea043; }
+  button.primary:hover { background: #2ea043; }
+  button.danger { background: #b62324; border-color: #da3633; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; }
+  .row > * { flex: 1; min-width: 120px; }
+  .row > button { flex: 0 0 auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 8px; border-bottom: 1px solid #21262d; vertical-align: top; }
+  th { color: #8b949e; font-weight: 600; font-size: 11px; text-transform: uppercase; }
+  .muted { color: #8b949e; font-size: 12px; }
+  .err { color: #f85149; font-size: 13px; min-height: 18px; }
+  .ok { color: #3fb950; font-size: 13px; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap; }
+  .tabs button.active { background: #1f6feb; border-color: #1f6feb; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .stat { background: #0d1117; border: 1px solid #30363d; border-radius: 8px; padding: 12px; }
+  .stat b { display: block; font-size: 22px; margin-top: 4px; }
+  .pill { font-size: 11px; padding: 2px 8px; border-radius: 20px; background: #21262d; }
+  .pill.ACTIVE { background: #1a3d24; color: #3fb950; }
+  .pill.BLOCKED { background: #3d1a1a; color: #f85149; }
+  #modal { position: fixed; inset: 0; background: rgba(0,0,0,.7); padding: 16px; overflow: auto; }
+  #modal .card { max-width: 760px; margin: 24px auto; }
+  .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div id="login" class="card" style="max-width:380px;margin:60px auto">
+    <h1>Raddy Anna Admin</h1>
+    <label>Username</label>
+    <input id="luser" autocomplete="username">
+    <label>Password</label>
+    <input id="lpass" type="password" autocomplete="current-password">
+    <div class="err" id="lerr"></div>
+    <button class="primary" id="lbtn" style="width:100%;margin-top:8px">Login</button>
+  </div>
+
+  <div id="app" class="hidden">
+    <div class="head">
+      <div><b>Raddy Anna Admin</b> <span class="muted" id="who"></span></div>
+      <button id="logout">Logout</button>
+    </div>
+
+    <div class="tabs">
+      <button data-tab="dash" class="active">Dashboard</button>
+      <button data-tab="dep">Deposits</button>
+      <button data-tab="cust">Customers</button>
+      <button data-tab="set">Settings</button>
+    </div>
+
+    <div id="msg" class="err"></div>
+
+    <section id="tab-dash">
+      <div class="card">
+        <h2>Stats</h2>
+        <div class="stats">
+          <div class="stat"><span class="muted">Pending</span><b id="s-pend">-</b></div>
+          <div class="stat"><span class="muted">Customers</span><b id="s-cust">-</b></div>
+          <div class="stat"><span class="muted">Total coins</span><b id="s-coins">-</b></div>
+          <div class="stat"><span class="muted">Today approved</span><b id="s-today">-</b></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-dep" class="hidden">
+      <div class="card">
+        <div class="row" style="margin-bottom:12px">
+          <h2 style="margin:0">Pending deposits</h2>
+          <button id="dep-refresh">Refresh</button>
+        </div>
+        <div id="dep-list" class="muted">Loading...</div>
+      </div>
+    </section>
+
+    <section id="tab-cust" class="hidden">
+      <div class="card">
+        <div class="row">
+          <div><label>Search phone or name</label><input id="cq" placeholder="98..."></div>
+          <button id="csearch" class="primary">Search</button>
+        </div>
+      </div>
+      <div class="card"><div id="cust-list" class="muted">Search karo.</div></div>
+    </section>
+
+    <section id="tab-set" class="hidden">
+      <div class="card">
+        <h2>Settings</h2>
+        <label>Brand name</label>
+        <input id="set-brand">
+        <label>Min deposit</label>
+        <input id="set-min" type="number" min="1">
+        <label>Support Telegram</label>
+        <input id="set-tg">
+        <label style="margin-top:12px"><input type="checkbox" id="set-pay" style="width:auto"> Payments enabled</label>
+        <div style="margin-top:12px"><button class="primary" id="set-save">Save settings</button></div>
+      </div>
+      <div class="card">
+        <h2>Admin password</h2>
+        <label>Old password</label>
+        <input id="pw-old" type="password">
+        <label>New password (min 8)</label>
+        <input id="pw-new" type="password">
+        <div style="margin-top:12px"><button id="pw-save">Change password</button></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div id="modal" class="hidden"><div class="card" id="modal-body"></div></div>
+
+<script>
+var API = "https://ghenrktnzbnjnjzgimnb.supabase.co/functions/v1/lobby-admin";
+var TOKEN_KEY = "raddy_admin_token";
+var token = localStorage.getItem(TOKEN_KEY) || "";
+var admin = null;
+
+function esc(v) {
+  return String(v === null || v === undefined ? "" : v)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
+function money(v) {
+  var n = Number(v || 0);
+  return n.toLocaleString("en-IN");
+}
+
+function say(text, isOk) {
+  var m = document.getElementById("msg");
+  m.className = isOk ? "ok" : "err";
+  m.textContent = text || "";
+  if (text) setTimeout(function () { m.textContent = ""; }, 4000);
+}
+
+function api(action, data) {
+  var body = { action: action };
+  if (data) { for (var k in data) body[k] = data[k]; }
+  if (token) body.token = token;
+  return fetch(API, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body)
+  }).then(function (r) {
+    return r.json().then(function (j) {
+      return { ok: r.ok, status: r.status, data: j || {} };
+    }).catch(function () {
+      return { ok: false, status: r.status, data: {} };
+    });
+  }).catch(function () {
+    return { ok: false, status: 0, data: { error: "Network error" } };
+  });
+}
+
+function guard(res) {
+  if (res.status === 401) { logout(); return false; }
+  if (!res.ok) { say(res.data.error || "Error", false); return false; }
+  return true;
+}
+
+function showLogin() {
+  document.getElementById("login").classList.remove("hidden");
+  document.getElementById("app").classList.add("hidden");
+}
+
+function showApp() {
+  document.getElementById("login").classList.add("hidden");
+  document.getElementById("app").classList.remove("hidden");
+  document.getElementById("who").textContent = admin ? "(" + admin.username + ")" : "";
+  loadStats();
+  loadDeposits();
+  loadSettings();
+}
+
+function logout() {
+  token = "";
+  admin = null;
+  localStorage.removeItem(TOKEN_KEY);
+  showLogin();
+}
+
+function doLogin() {
+  var u = document.getElementById("luser").value.trim();
+  var p = document.getElementById("lpass").value;
+  var err = document.getElementById("lerr");
+  err.textContent = "";
+  if (!u || !p) { err.textContent = "Username aur password dono chahiye"; return; }
+  document.getElementById("lbtn").disabled = true;
+  api("login", { username: u, password: p }).then(function (res) {
+    document.getElementById("lbtn").disabled = false;
+    if (!res.ok) { err.textContent = res.data.error || "Login failed"; return; }
+    token = res.data.token;
+    admin = res.data.admin;
+    localStorage.setItem(TOKEN_KEY, token);
+    document.getElementById("lpass").value = "";
+    showApp();
+  });
+}
+
+function loadStats() {
+  api("stats").then(function (res) {
+    if (!guard(res)) return;
+    var s = res.data.stats || {};
+    document.getElementById("s-pend").textContent = money(s.pending_deposits);
+    document.getElementById("s-cust").textContent = money(s.customers);
+    document.getElementById("s-coins").textContent = money(s.total_coins);
+    document.getElementById("s-today").textContent = money(s.today_approved);
+  });
+}
+
+function loadDeposits() {
+  var box = document.getElementById("dep-list");
+  api("pending_deposits").then(function (res) {
+    if (!guard(res)) return;
+    var list = res.data.deposits || [];
+    if (!list.length) { box.innerHTML = "Koi pending deposit nahi."; return; }
+    var h = "<table><tr><th>Amount</th><th>UTR</th><th>Customer</th><th>Time</th><th></th></tr>";
+    for (var i = 0; i < list.length; i++) {
+      var d = list[i];
+      h += "<tr><td>" + money(d.amount) + "</td><td>" + esc(d.utr) + "</td>";
+      h += "<td><a href='#' data-cust='" + esc(d.customer_id) + "'>" + esc(d.customer_id) + "</a></td>";
+      h += "<td class='muted'>" + esc(new Date(d.created_at).toLocaleString("en-IN")) + "</td>";
+      h += "<td><button class='primary' data-approve='" + esc(d.id) + "'>Approve</button> ";
+      h += "<button class='danger' data-reject='" + esc(d.id) + "'>Reject</button></td></tr>";
+    }
+    box.innerHTML = h + "</table>";
+  });
+}
+
+function approve(id) {
+  api("approve_deposit", { deposit_id: id }).then(function (res) {
+    if (!guard(res)) return;
+    say("Approved", true);
+    loadDeposits();
+    loadStats();
+  });
+}
+
+function reject(id) {
+  var note = prompt("Reject reason:", "UTR match nahi hua");
+  if (note === null) return;
+  if (!note.trim()) { say("Reason likho", false); return; }
+  api("reject_deposit", { deposit_id: id, note: note.trim() }).then(function (res) {
+    if (!guard(res)) return;
+    say("Rejected", true);
+    loadDeposits();
+    loadStats();
+  });
+}
+
+function loadCustomers() {
+  var q = document.getElementById("cq").value.trim();
+  var box = document.getElementById("cust-list");
+  box.textContent = "Loading...";
+  api("customers", { q: q }).then(function (res) {
+    if (!guard(res)) return;
+    var list = res.data.customers || [];
+    if (!list.length) { box.textContent = "Koi customer nahi mila."; return; }
+    var h = "<table><tr><th>Phone</th><th>Name</th><th>Coins</th><th>Status</th><th></th></tr>";
+    for (var i = 0; i < list.length; i++) {
+      var c = list[i];
+      h += "<tr><td>" + esc(c.phone) + "</td><td>" + esc(c.name) + "</td><td>" + money(c.coins) + "</td>";
+      h += "<td><span class='pill " + esc(c.status) + "'>" + esc(c.status) + "</span></td>";
+      h += "<td><button data-cust='" + esc(c.id) + "'>Open</button></td></tr>";
+    }
+    box.innerHTML = h + "</table>";
+  });
+}
+
+function openCustomer(id) {
+  var modal = document.getElementById("modal");
+  var body = document.getElementById("modal-body");
+  modal.classList.remove("hidden");
+  body.innerHTML = "Loading...";
+  api("customer_detail", { customer_id: id }).then(function (res) {
+    if (!guard(res)) { modal.classList.add("hidden"); return; }
+    var c = res.data.customer || {};
+    var led = res.data.ledger || [];
+    var dep = res.data.deposits || [];
+    var h = "<div class='head'><h2>" + esc(c.phone) + " - " + esc(c.name) + "</h2><button id='mx'>Close</button></div>";
+    h += "<p class='muted'>Coins: <b>" + money(c.coins) + "</b> &nbsp; Status: <span class='pill " + esc(c.status) + "'>" + esc(c.status) + "</span></p>";
+    h += "<div class='card'><h3>Adjust coins</h3><div class='row'>";
+    h += "<div><label>Delta (+/-)</label><input id='adj-d' type='number' placeholder='100 ya -100'></div>";
+    h += "<div><label>Reason</label><input id='adj-r'></div>";
+    h += "<button class='primary' id='adj-go'>Apply</button></div></div>";
+    h += "<div class='card'><h3>Ticket</h3><textarea id='tkt' rows='2'>" + esc(c.ticket) + "</textarea>";
+    h += "<div style='margin-top:8px'><button id='tkt-go'>Save ticket</button></div></div>";
+    h += "<div class='card'><h3>Set new password</h3><div class='row'>";
+    h += "<div><label>Password (min 6)</label><input id='cpass' type='password'></div>";
+    h += "<button id='cpass-go'>Set</button></div></div>";
+    h += "<div class='card'><h3>Account</h3><button id='st-go'>" + (c.status === "ACTIVE" ? "Block" : "Unblock") + "</button></div>";
+    h += "<div class='card'><h3>Ledger</h3>";
+    if (!led.length) h += "<p class='muted'>Khaali.</p>";
+    else {
+      h += "<table><tr><th>Delta</th><th>Reason</th><th>Time</th></tr>";
+      for (var i = 0; i < led.length; i++) {
+        h += "<tr><td>" + money(led[i].delta) + "</td><td>" + esc(led[i].reason) + "</td><td class='muted'>" + esc(new Date(led[i].created_at).toLocaleString("en-IN")) + "</td></tr>";
+      }
+      h += "</table>";
+    }
+    h += "</div>";
+    h += "<div class='card'><h3>Deposits</h3>";
+    if (!dep.length) h += "<p class='muted'>Khaali.</p>";
+    else {
+      h += "<table><tr><th>Amount</th><th>UTR</th><th>Status</th><th>Time</th></tr>";
+      for (var j = 0; j < dep.length; j++) {
+        h += "<tr><td>" + money(dep[j].amount) + "</td><td>" + esc(dep[j].utr) + "</td><td>" + esc(dep[j].status) + "</td><td class='muted'>" + esc(new Date(dep[j].created_at).toLocaleString("en-IN")) + "</td></tr>";
+      }
+      h += "</table>";
+    }
+    h += "</div>";
+    body.innerHTML = h;
+
+    document.getElementById("mx").onclick = function () { modal.classList.add("hidden"); };
+    document.getElementById("adj-go").onclick = function () {
+      var delta = Number(document.getElementById("adj-d").value);
+      var reason = document.getElementById("adj-r").value.trim();
+      if (!delta || !reason) { say("Delta aur reason chahiye", false); return; }
+      api("adjust_coins", { customer_id: id, delta: delta, reason: reason }).then(function (r) {
+        if (!guard(r)) return;
+        say("Coins update: " + money(r.data.coins), true);
+        openCustomer(id);
+        loadCustomers();
+      });
+    };
+    document.getElementById("tkt-go").onclick = function () {
+      api("set_ticket", { customer_id: id, ticket: document.getElementById("tkt").value }).then(function (r) {
+        if (!guard(r)) return;
+        say("Ticket save hua", true);
+      });
+    };
+    document.getElementById("cpass-go").onclick = function () {
+      var pw = document.getElementById("cpass").value;
+      if (pw.length < 6) { say("Password min 6", false); return; }
+      api("set_customer_password", { customer_id: id, password: pw }).then(function (r) {
+        if (!guard(r)) return;
+        say("Password set ho gaya", true);
+      });
+    };
+    document.getElementById("st-go").onclick = function () {
+      var next = c.status === "ACTIVE" ? "BLOCKED" : "ACTIVE";
+      api("set_customer_status", { customer_id: id, status: next }).then(function (r) {
+        if (!guard(r)) return;
+        say("Status: " + next, true);
+        openCustomer(id);
+        loadCustomers();
+      });
+    };
+  });
+}
+
+function loadSettings() {
+  api("settings_get").then(function (res) {
+    if (!guard(res)) return;
+    var s = res.data.settings || {};
+    document.getElementById("set-brand").value = s.brand_name || "";
+    document.getElementById("set-min").value = s.min_deposit || 100;
+    document.getElementById("set-tg").value = s.support_telegram || "";
+    document.getElementById("set-pay").checked = s.payments_enabled === true;
+  });
+}
+
+function saveSettings() {
+  var patch = {
+    brand_name: document.getElementById("set-brand").value,
+    min_deposit: Number(document.getElementById("set-min").value),
+    support_telegram: document.getElementById("set-tg").value,
+    payments_enabled: document.getElementById("set-pay").checked
+  };
+  api("settings_set", { patch: patch }).then(function (res) {
+    if (!guard(res)) return;
+    say("Settings save ho gayi", true);
+  });
+}
+
+function changePw() {
+  var o = document.getElementById("pw-old").value;
+  var n = document.getElementById("pw-new").value;
+  if (!o || n.length < 8) { say("Purana password aur naya (min 8) chahiye", false); return; }
+  api("change_password", { old_password: o, new_password: n }).then(function (res) {
+    if (!guard(res)) return;
+    document.getElementById("pw-old").value = "";
+    document.getElementById("pw-new").value = "";
+    say("Password badal gaya, dobara login karo", true);
+    setTimeout(logout, 1500);
+  });
+}
+
+document.getElementById("lbtn").onclick = doLogin;
+document.getElementById("lpass").onkeydown = function (e) { if (e.key === "Enter") doLogin(); };
+document.getElementById("logout").onclick = logout;
+document.getElementById("dep-refresh").onclick = loadDeposits;
+document.getElementById("csearch").onclick = loadCustomers;
+document.getElementById("cq").onkeydown = function (e) { if (e.key === "Enter") loadCustomers(); };
+document.getElementById("set-save").onclick = saveSettings;
+document.getElementById("pw-save").onclick = changePw;
+
+document.addEventListener("click", function (e) {
+  var t = e.target;
+  if (t.getAttribute && t.getAttribute("data-tab")) {
+    var tab = t.getAttribute("data-tab");
+    var names = ["dash", "dep", "cust", "set"];
+    for (var i = 0; i < names.length; i++) {
+      document.getElementById("tab-" + names[i]).classList.toggle("hidden", names[i] !== tab);
+      var btns = document.querySelectorAll(".tabs button");
+      for (var j = 0; j < btns.length; j++) {
+        btns[j].classList.toggle("active", btns[j].getAttribute("data-tab") === tab);
+      }
+    }
+    if (tab === "dash") loadStats();
+    if (tab === "dep") loadDeposits();
+    if (tab === "cust") loadCustomers();
+    if (tab === "set") loadSettings();
+  }
+  if (t.getAttribute && t.getAttribute("data-approve")) approve(t.getAttribute("data-approve"));
+  if (t.getAttribute && t.getAttribute("data-reject")) reject(t.getAttribute("data-reject"));
+  if (t.getAttribute && t.getAttribute("data-cust")) { e.preventDefault(); openCustomer(t.getAttribute("data-cust")); }
+});
+
+setInterval(function () {
+  if (!token) return;
+  if (!document.getElementById("tab-dep").classList.contains("hidden")) loadDeposits();
+}, 30000);
+
+(function boot() {
+  if (!token) { showLogin(); return; }
+  api("me").then(function (res) {
+    if (!res.ok) { logout(); return; }
+    admin = res.data.admin;
+    showApp();
+  });
+})();
+</script>
+</body>
+</html>
